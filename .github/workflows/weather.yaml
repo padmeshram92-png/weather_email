@@ -1,0 +1,55 @@
+# Save this file as: .github/workflows/weather.yaml
+# Put main.py in the root of the same repository.
+#
+# Repo -> Settings -> Secrets and variables -> Actions
+#   Secrets   : GROQ_API_KEY, GMAIL_USER, GMAIL_APP_PASSWORD, MAIL_TO
+#   Variables : LOCATION_NAME, LATITUDE, LONGITUDE   (optional, defaults to Coimbatore)
+#               GDELT_INDIA_QUERY, GDELT_WORLD_QUERY, GDELT_TIMESPAN, NEWS_COUNT   (all optional)
+#   Weather = Open-Meteo (no key). News = GDELT (no key).
+
+name: Daily Weather Mail
+
+on:
+  schedule:
+    # GitHub cron uses UTC. IST = UTC + 5:30.
+    # "30 1 * * *"  = 01:30 UTC = 07:00 AM IST, every day.
+    # Change the time here. Examples:
+    #   "30 0 * * *"   -> 06:00 AM IST
+    #   "30 2 * * *"   -> 08:00 AM IST
+    #   "30 1,11 * * *" -> 07:00 AM and 05:00 PM IST
+    - cron: "30 1 * * *"
+  workflow_dispatch:   # lets you press "Run workflow" manually to test
+
+permissions:
+  contents: read
+
+jobs:
+  send-weather:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run weather agent
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+          LOCATION_NAME: ${{ vars.LOCATION_NAME }}
+          LATITUDE: ${{ vars.LATITUDE }}
+          LONGITUDE: ${{ vars.LONGITUDE }}
+          GDELT_INDIA_QUERY: ${{ vars.GDELT_INDIA_QUERY }}
+          GDELT_WORLD_QUERY: ${{ vars.GDELT_WORLD_QUERY }}
+          GDELT_TIMESPAN: ${{ vars.GDELT_TIMESPAN }}
+          NEWS_COUNT: ${{ vars.NEWS_COUNT }}
+        run: python main.py
